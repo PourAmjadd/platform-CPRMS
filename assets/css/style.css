@@ -3085,3 +3085,58 @@ body.sidebar-collapsed .sidebar-edge-toggle .icon-expand {
 .is-persian .language-toggle { right: auto; left: 1rem; }
 .is-persian .login-panel .position-absolute { left: auto !important; right: .85rem; }
 .is-persian .login-panel input { padding-left: 1rem !important; padding-right: 2.4rem !important; }
+
+/* Dashboard sidebar follows the reading direction. */
+body.is-persian .dashboard-layout {
+    direction: rtl;
+    flex-direction: row;
+}
+
+body.is-persian .sidebar {
+    border-right: 0;
+    border-left: 1px solid var(--border);
+}
+
+body.is-persian .sidebar-nav,
+body.is-persian .sidebar-footer,
+body.is-persian .sidebar-brand {
+    direction: rtl;
+}
+
+body.is-persian .sidebar-nav .nav-link {
+    text-align: right;
+}
+
+body.is-persian .sidebar-nav .nav-link.active::before {
+    left: auto;
+    right: -0.8rem;
+}
+
+body.is-persian .sidebar-edge-toggle {
+    right: auto;
+    left: -38px;
+}
+
+body.is-persian .topbar,
+body.is-persian .content-body {
+    direction: rtl;
+}
+
+@media (max-width: 991.98px) {
+    body.is-persian .app-sidebar {
+        left: auto;
+        right: 0;
+        transform: translateX(100%);
+    }
+
+    body.is-persian.sidebar-open .app-sidebar {
+        transform: none;
+    }
+}
+
+@media (min-width: 992px) {
+    body.is-persian.sidebar-collapsed .sidebar-nav .nav-link.active::before {
+        left: auto;
+        right: -0.4rem;
+    }
+}
