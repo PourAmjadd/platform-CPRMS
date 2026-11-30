@@ -16,6 +16,10 @@ export default {
         total: 0
     },
 
+    isPersian() {
+        return document.documentElement.lang === 'fa' || document.body.classList.contains('is-persian');
+    },
+
     async init(container) {
         this.container = container;
         this.renderStructure();
@@ -85,7 +89,7 @@ export default {
                     <div class="modal-content">
                         <form id="specialty-form" novalidate>
                             <div class="modal-header">
-                                <h3 class="modal-title" id="specialty-form-title">Add New Specialty</h3>
+                                <h3 class="modal-title" id="specialty-form-title" data-i18n-skip="true">Add New Specialty</h3>
                                 <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close"></button>
                             </div>
                         <div class="modal-body">
@@ -313,8 +317,10 @@ export default {
         this.clearFormErrors();
         this.container.querySelector('#specialty-form').reset();
         this.container.querySelector('#specialty-id').value = '';
+        this.container.querySelector('#specialty-name').removeAttribute('data-i18n-value');
         this.container.querySelector('#specialty-form-title').textContent = 'Add New Specialty';
         openModal('specialty-form-modal');
+        window.caprsI18n?.refresh();
     },
 
     async openEditModal(specialtyId) {
@@ -325,10 +331,17 @@ export default {
 
             const s = res.data.specialty;
             this.container.querySelector('#specialty-id').value = s.specialty_id;
-            this.container.querySelector('#specialty-name').value = s.specialty_name;
+            const nameInput = this.container.querySelector('#specialty-name');
+            nameInput.setAttribute('data-i18n-value', s.specialty_name);
+            nameInput.value = s.specialty_name;
 
-            this.container.querySelector('#specialty-form-title').textContent = `Edit Specialty: ${s.specialty_name}`;
+            const displayName = window.caprsI18n?.translate(s.specialty_name) || s.specialty_name;
+            const fa = document.documentElement.dir === 'rtl';
+            this.container.querySelector('#specialty-form-title').textContent = fa
+                ? `ویرایش تخصص: ${displayName}`
+                : `Edit Specialty: ${s.specialty_name}`;
             openModal('specialty-form-modal');
+            window.caprsI18n?.refresh();
         } catch (err) {
             showToast(err.response?.data?.message || err.message, 'danger');
         }
@@ -338,7 +351,8 @@ export default {
         this.clearFormErrors();
 
         const id = this.container.querySelector('#specialty-id').value;
-        const name = this.container.querySelector('#specialty-name').value.trim();
+        const nameInput = this.container.querySelector('#specialty-name');
+        const name = (window.caprsI18n?.originalValue(nameInput) || nameInput.value).trim();
 
         if (!name) {
             this.showFieldError('specialty-name', 'Specialty name is required.');
@@ -347,15 +361,23 @@ export default {
 
         const payload = { specialty_name: name };
         const isEdit = Boolean(id);
+        const displayName = nameInput.value.trim();
+        const fa = document.documentElement.dir === 'rtl';
 
         confirmAction({
-            title: isEdit ? 'Confirm Specialty Update' : 'Confirm New Specialty',
-            message: isEdit
-                ? `Are you sure you want to save changes to specialty "${name}"?`
-                : `Are you sure you want to create the specialty "${name}"?`,
-            btnText: isEdit ? 'Save Changes' : 'Create Specialty',
+            title: fa
+                ? (isEdit ? 'تأیید به‌روزرسانی تخصص' : 'تأیید تخصص جدید')
+                : (isEdit ? 'Confirm Specialty Update' : 'Confirm New Specialty'),
+            message: fa
+                ? (isEdit
+                    ? `آیا از ذخیره تغییرات تخصص «${displayName}» مطمئن هستید؟`
+                    : `آیا از ایجاد تخصص «${displayName}» مطمئن هستید؟`)
+                : (isEdit
+                    ? `Are you sure you want to save changes to specialty "${displayName}"?`
+                    : `Are you sure you want to create the specialty "${displayName}"?`),
+            btnText: fa ? 'ذخیره تغییرات' : (isEdit ? 'Save Changes' : 'Create Specialty'),
             btnClass: 'btn btn-primary',
-            cancelBtnText: 'Keep Editing',
+            cancelBtnText: fa ? 'ادامه ویرایش' : 'Keep Editing',
             onConfirm: async () => {
                 const saveBtn = this.container.querySelector('#btn-save-specialty');
                 saveBtn.disabled = true;

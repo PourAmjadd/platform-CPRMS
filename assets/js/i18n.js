@@ -86,6 +86,37 @@ const storageKey = 'caprs-language';
 const language = () => localStorage.getItem(storageKey) || 'en';
 const text = (value) => value.replace(/\s+/g, ' ').trim();
 const textOriginals = new WeakMap();
+const valueOriginals = new WeakMap();
+
+function applyInputValues(fa) {
+    document.querySelectorAll('input, textarea').forEach((el) => {
+        if (el.type === 'hidden' || el.type === 'password') return;
+        const explicitOriginal = el.getAttribute('data-i18n-value');
+        const rememberedOriginal = valueOriginals.get(el);
+        const current = el.value || '';
+        const original = explicitOriginal || rememberedOriginal || current;
+        if (!original) return;
+
+        valueOriginals.set(el, original);
+        el.setAttribute('data-i18n-value', original);
+        const translated = translations[original];
+        if (current === original || current === translated || current === '') {
+            el.value = fa && translated ? translated : original;
+        }
+    });
+}
+
+window.caprsI18n = {
+    translate(value) {
+        return translations[value] || value;
+    },
+    originalValue(element) {
+        const original = element?.getAttribute('data-i18n-value');
+        const translated = original ? translations[original] : undefined;
+        return original && element.value.trim() === translated ? original : element.value;
+    },
+    refresh: () => applyLanguage()
+};
 
 function applyLanguage() {
     const fa = language() === 'fa';
@@ -99,7 +130,9 @@ function applyLanguage() {
         if (!current || node.parentElement?.closest('[data-i18n-skip]')) continue;
         const original = textOriginals.get(node) || current;
         textOriginals.set(node, original);
-        if (translations[original]) node.nodeValue = node.nodeValue.replace(current, fa ? translations[original] : original);
+        if (translations[original] && (current === original || current === translations[original])) {
+            node.nodeValue = node.nodeValue.replace(current, fa ? translations[original] : original);
+        }
     }
     document.querySelectorAll('[placeholder], [title], [aria-label]').forEach((el) => {
         for (const attr of ['placeholder', 'title', 'aria-label']) {
@@ -110,6 +143,7 @@ function applyLanguage() {
             el.setAttribute(attr, fa ? (translations[original] || original) : original);
         }
     });
+    applyInputValues(fa);
     const date = document.querySelector('.topbar-date');
     if (date?.firstChild) date.firstChild.nodeValue = fa ? 'امروز ' : 'Today is ';
     const button = document.getElementById('language-toggle');
