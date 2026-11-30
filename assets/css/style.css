@@ -3080,7 +3080,10 @@ body.sidebar-collapsed .sidebar-edge-toggle .icon-expand {
 
 
 /* Bilingual interface */
-.language-toggle { position: fixed; top: 1rem; right: 1rem; z-index: 1100; border: 1px solid var(--border-color, #d9e2ec); border-radius: 999px; background: var(--surface, #fff); color: var(--text, #203040); padding: .45rem .8rem; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+.language-toggle { position: fixed; top: 1rem; right: 1rem; z-index: 1100; min-width: 4.5rem; border: 1px solid var(--border-color, #d9e2ec); border-radius: 999px; background: var(--surface, #fff); color: var(--text, #203040); padding: .45rem .8rem; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); transition: background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition); }
+.language-toggle:hover { background: var(--surface-hover, #f1f5f9); border-color: var(--primary, #0f766e); color: var(--primary, #0f766e); }
+.language-toggle:focus-visible { outline: 3px solid rgba(15, 118, 110, .25); outline-offset: 2px; }
+.topbar .language-toggle { position: static; flex: 0 0 auto; z-index: auto; }
 .is-persian { font-family: Tahoma, "Segoe UI", sans-serif; }
 .is-persian .language-toggle { right: auto; left: 1rem; }
 .is-persian .login-panel .position-absolute { left: auto !important; right: .85rem; }

@@ -150,6 +150,8 @@ function applyLanguage() {
     if (button) {
         const label = fa ? 'English' : 'فارسی';
         if (button.textContent !== label) button.textContent = label;
+        button.title = fa ? 'تغییر زبان به انگلیسی' : 'Switch language to Persian';
+        button.setAttribute('aria-label', button.title);
     }
 }
 
@@ -158,7 +160,8 @@ function boot() {
         const button = document.createElement('button');
         button.id = 'language-toggle'; button.type = 'button'; button.className = 'language-toggle';
         button.addEventListener('click', () => { localStorage.setItem(storageKey, language() === 'fa' ? 'en' : 'fa'); applyLanguage(); });
-        document.body.appendChild(button);
+        const languageHost = document.querySelector('.topbar-meta') || document.body;
+        languageHost.appendChild(button);
     }
     applyLanguage();
     let pending = false;
