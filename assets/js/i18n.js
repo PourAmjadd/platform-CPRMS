@@ -64,6 +64,10 @@ const translations = {
     'Success': 'موفق', 'Error': 'خطا', 'Notice': 'توجه', 'Warning': 'هشدار', 'An unexpected error occurred.': 'خطای غیرمنتظره‌ای رخ داد.',
     'An error occurred while saving.': 'هنگام ذخیره‌سازی خطایی رخ داد.', 'Loading data...': 'در حال بارگذاری اطلاعات...', 'Saved successfully.': 'با موفقیت ذخیره شد.',
     'Created successfully.': 'با موفقیت ایجاد شد.', 'Updated successfully.': 'با موفقیت به‌روزرسانی شد.', 'Deleted successfully.': 'با موفقیت حذف شد.',
+    /* Seeded clinical lookup values */
+    'Cardiology': 'قلب و عروق', 'Pediatrics': 'کودکان', 'General Surgery': 'جراحی عمومی',
+    'Dermatology': 'پوست و مو', 'Orthopedics': 'ارتوپدی', 'Neurology': 'مغز و اعصاب',
+    'Internal Medicine': 'طب داخلی',
     'Welcome back': 'خوش آمدید', 'Sign in with your username and password': 'با نام کاربری و رمز عبور وارد شوید',
     'Care for patients, not paperwork.': 'مراقبت از بیمار، نه کاغذبازی.',
     'One secure workspace for patient records, appointments, and consultations across every department.': 'یک فضای امن برای پرونده بیماران، نوبت‌ها و ویزیت‌های همه بخش‌ها.',
