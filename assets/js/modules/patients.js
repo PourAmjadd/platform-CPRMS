@@ -3,7 +3,7 @@
 // ITE 387 Lessons applied: 03 APIs and Database Operations/mysql_retrieve_specific_record (Reusable View/Edit modals populated by ID) & mysql_update_records (Reflexive UI refresh on save)
 
 import api from '../api.js?v=8';
-import { escapeHtml, showToast, openModal, closeModal, confirmSoftDelete, confirmRestore, confirmHardDelete } from '../ui.js?v=28';
+import { escapeHtml, showToast, openModal, closeModal, confirmAction, confirmSoftDelete, confirmRestore, confirmHardDelete } from '../ui.js?v=28';
 import { renderPatientRecord } from '../components/patient-record-view.js?v=7';
 
 export default {
@@ -34,6 +34,10 @@ export default {
                         <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text);">Manage Patients</h2>
                         <p class="text-muted" style="font-size: 0.85rem;">Patient directory and account governance</p>
                     </div>
+                    <button id="btn-add-patient" type="button" class="btn btn-primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        Add New Patient
+                    </button>
                 </div>
 
                 <div class="toolbar">
@@ -90,11 +94,91 @@ export default {
             </div>
 
             <div id="patient-record-container" style="display: none;"></div>
+
+            <div class="modal" id="patient-form-modal" tabindex="-1" aria-labelledby="patient-form-title" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <form id="patient-form" novalidate>
+                            <div class="modal-header">
+                                <h3 class="modal-title" id="patient-form-title">Add New Patient</h3>
+                                <button type="button" class="btn-close" data-dismiss="modal" data-close-modal aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;">
+                                    <div class="form-group">
+                                        <label for="patient-first-name">First Name <span class="required-star">*</span></label>
+                                        <input type="text" id="patient-first-name" class="form-control" required>
+                                        <div class="invalid-feedback" id="patient-first-name-error"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="patient-last-name">Last Name <span class="required-star">*</span></label>
+                                        <input type="text" id="patient-last-name" class="form-control" required>
+                                        <div class="invalid-feedback" id="patient-last-name-error"></div>
+                                    </div>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;">
+                                    <div class="form-group">
+                                        <label for="patient-middle-initial">Middle Initial <span class="text-muted" style="font-weight:normal;font-size:.85em;">(Optional)</span></label>
+                                        <input type="text" id="patient-middle-initial" class="form-control" maxlength="1">
+                                        <div class="invalid-feedback" id="patient-middle-initial-error"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="patient-gender">Gender <span class="required-star">*</span></label>
+                                        <select id="patient-gender" class="form-control" required>
+                                            <option value="unknown" selected>Unknown</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <div class="invalid-feedback" id="patient-gender-error"></div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-date-of-birth">Date of Birth <span class="required-star">*</span></label>
+                                    <input type="date" id="patient-date-of-birth" class="form-control" required>
+                                    <div class="invalid-feedback" id="patient-date-of-birth-error"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-contact">Contact Number</label>
+                                    <input type="text" id="patient-contact" class="form-control" placeholder="09xxxxxxxxx">
+                                    <div class="invalid-feedback" id="patient-contact-error"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-address">Address</label>
+                                    <input type="text" id="patient-address" class="form-control">
+                                    <div class="invalid-feedback" id="patient-address-error"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-allergies">Allergy Alerts</label>
+                                    <textarea id="patient-allergies" class="form-control" rows="3"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                <button type="submit" id="btn-save-patient" class="btn btn-primary">Save Patient</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
         `;
     },
 
     attachEventListeners() {
         let timer = null;
+        this.container.querySelector('#btn-add-patient').addEventListener('click', () => this.openAddModal());
+        this.container.querySelector('#patient-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.savePatient();
+        });
+        this.container.querySelector('#patient-middle-initial').addEventListener('input', (event) => {
+            const value = event.target.value.trim();
+            if (value !== '' && !/^[A-Za-z]$/.test(value)) {
+                this.showFieldError('patient-middle-initial', 'Middle initial must be a single letter (A-Z).');
+            } else {
+                this.clearFieldError('patient-middle-initial');
+            }
+        });
         const searchInput = this.container.querySelector('#patients-search');
         searchInput.addEventListener('input', () => {
             clearTimeout(timer);
@@ -272,6 +356,108 @@ export default {
             if (this.state.page < pages) {
                 this.state.page++;
                 this.loadData();
+            }
+        });
+    },
+
+    clearFormErrors() {
+        this.container.querySelectorAll('#patient-form .form-control').forEach((el) => el.classList.remove('is-invalid'));
+        this.container.querySelectorAll('#patient-form .invalid-feedback').forEach((el) => { el.textContent = ''; });
+    },
+
+    showFieldError(fieldId, message) {
+        const field = this.container.querySelector(`#${fieldId}`);
+        const error = this.container.querySelector(`#${fieldId}-error`);
+        field?.classList.add('is-invalid');
+        if (error) error.textContent = message;
+    },
+
+    clearFieldError(fieldId) {
+        const field = this.container.querySelector(`#${fieldId}`);
+        const error = this.container.querySelector(`#${fieldId}-error`);
+        field?.classList.remove('is-invalid');
+        if (error) error.textContent = '';
+    },
+
+    openAddModal() {
+        this.clearFormErrors();
+        this.container.querySelector('#patient-form').reset();
+        this.container.querySelector('#patient-gender').value = 'unknown';
+        this.container.querySelector('#patient-form-title').textContent = 'Add New Patient';
+        openModal('patient-form-modal');
+    },
+
+    async savePatient() {
+        this.clearFormErrors();
+
+        const firstName = this.container.querySelector('#patient-first-name').value.trim();
+        const lastName = this.container.querySelector('#patient-last-name').value.trim();
+        const middleInitial = this.container.querySelector('#patient-middle-initial').value.trim();
+        const gender = this.container.querySelector('#patient-gender').value;
+        const dateOfBirth = this.container.querySelector('#patient-date-of-birth').value;
+        const contact = this.container.querySelector('#patient-contact').value.trim().replace(/\s+/g, '');
+        const address = this.container.querySelector('#patient-address').value.trim();
+        const allergies = this.container.querySelector('#patient-allergies').value.trim();
+
+        let hasErrors = false;
+        if (!firstName) { this.showFieldError('patient-first-name', 'First name is required.'); hasErrors = true; }
+        if (!lastName) { this.showFieldError('patient-last-name', 'Last name is required.'); hasErrors = true; }
+        if (middleInitial && !/^[A-Za-z]$/.test(middleInitial)) {
+            this.showFieldError('patient-middle-initial', 'Middle initial must be a single letter (A-Z).');
+            hasErrors = true;
+        }
+        if (!dateOfBirth) { this.showFieldError('patient-date-of-birth', 'Date of birth is required.'); hasErrors = true; }
+        if (contact && (!/^09\d{9}$/.test(contact))) {
+            this.showFieldError('patient-contact', 'Contact number must be exactly 11 digits and start with 09.');
+            hasErrors = true;
+        }
+        if (hasErrors) return;
+
+        const payload = {
+            first_name: firstName,
+            middle_initial: middleInitial,
+            last_name: lastName,
+            gender,
+            date_of_birth: dateOfBirth,
+            contact_no: contact,
+            address,
+            allergies_alerts: allergies
+        };
+
+        confirmAction({
+            title: 'Confirm Patient Registration',
+            message: `Are you sure you want to register ${firstName} ${lastName}?`,
+            btnText: 'Register Patient',
+            btnClass: 'btn btn-primary',
+            cancelBtnText: 'Keep Editing',
+            onConfirm: async () => {
+                const saveButton = this.container.querySelector('#btn-save-patient');
+                saveButton.disabled = true;
+                try {
+                    const res = await api.post('api/patient_controller.php', payload);
+                    showToast(res.message, 'success');
+                    closeModal('patient-form-modal', true);
+                    this.loadData();
+                } catch (err) {
+                    const data = err.response?.data;
+                    if (data?.errors) {
+                        const fieldMap = {
+                            first_name: 'patient-first-name',
+                            middle_initial: 'patient-middle-initial',
+                            last_name: 'patient-last-name',
+                            gender: 'patient-gender',
+                            date_of_birth: 'patient-date-of-birth',
+                            contact_no: 'patient-contact',
+                            address: 'patient-address'
+                        };
+                        Object.entries(data.errors).forEach(([field, message]) => {
+                            if (fieldMap[field]) this.showFieldError(fieldMap[field], message);
+                        });
+                    }
+                    showToast(data?.message || err.message || 'Failed to register patient.', 'danger');
+                } finally {
+                    saveButton.disabled = false;
+                }
             }
         });
     },

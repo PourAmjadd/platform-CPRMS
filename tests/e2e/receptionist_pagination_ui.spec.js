@@ -9,6 +9,7 @@ test.describe('Receptionist Appointments Pagination UI', () => {
         await page.click('button[type="submit"]');
         await expect(page).toHaveURL(/receptionist_dashboard.html/);
         await page.waitForSelector('#module-viewport');
+        await page.click('button[data-module="receptionist_appointments"]');
         await page.waitForSelector('#appointments-tbody tr');
     });
 

@@ -130,7 +130,7 @@ function listDoctors(PDO $pdo): void {
 
     // Data query with GROUP_CONCAT for specialties if doctor has multiple.
     // Personal identity fields live on users; doctors only stores profile data.
-    $dataSql = "SELECT d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.created_at, d.updated_at, d.deleted_at,
+    $dataSql = "SELECT d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.profile_photo_data, d.created_at, d.updated_at, d.deleted_at,
                        u.username, u.user_id,
                        GROUP_CONCAT(DISTINCT s.specialty_name ORDER BY s.specialty_name SEPARATOR ', ') AS specialty_names,
                        GROUP_CONCAT(DISTINCT s.specialty_id SEPARATOR ',') AS specialty_ids
@@ -139,7 +139,7 @@ function listDoctors(PDO $pdo): void {
                 LEFT JOIN doctor_specialty ds ON d.doctor_id = ds.doctor_id
                 LEFT JOIN specialties s ON ds.specialty_id = s.specialty_id
                 WHERE {$whereSql}
-                GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, u.username, u.user_id
+                GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, u.username, u.user_id, d.profile_photo_data
                 ORDER BY {$sortBy} {$sortOrder}
                 LIMIT :limit OFFSET :offset";
 
@@ -201,7 +201,7 @@ function listDoctors(PDO $pdo): void {
 
 function getDoctorById(PDO $pdo, int $id): void {
     $stmt = $pdo->prepare(
-        "SELECT d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.created_at, d.updated_at, d.deleted_at,
+        "SELECT d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.profile_photo_data, d.created_at, d.updated_at, d.deleted_at,
                 u.username, u.user_id,
                 GROUP_CONCAT(DISTINCT s.specialty_name ORDER BY s.specialty_name SEPARATOR ', ') AS specialty_names,
                 GROUP_CONCAT(DISTINCT s.specialty_id SEPARATOR ',') AS specialty_ids
@@ -210,7 +210,7 @@ function getDoctorById(PDO $pdo, int $id): void {
          LEFT JOIN doctor_specialty ds ON d.doctor_id = ds.doctor_id
          LEFT JOIN specialties s ON ds.specialty_id = s.specialty_id
          WHERE d.doctor_id = ?
-         GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, u.username, u.user_id
+         GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, u.username, u.user_id, d.profile_photo_data
          LIMIT 1"
     );
     $stmt->execute([$id]);
@@ -299,6 +299,13 @@ function validateDoctorInput(PDO $pdo, array $input): array {
         }
     }
 
+    if (array_key_exists('profile_photo_data', $input) && $input['profile_photo_data'] !== '') {
+        $photo = $input['profile_photo_data'];
+        if (!is_string($photo) || strlen($photo) > 2800000 || !preg_match('/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=\r\n]+$/', $photo)) {
+            $errors['profile_photo_data'] = 'Profile photo must be a PNG, JPG, or WebP image up to 2 MB.';
+        }
+    }
+
     $passwordRegex = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/';
     if ($userId === 0 && $password === '') {
         $errors['password'] = 'Password is required.';
@@ -336,10 +343,11 @@ function createDoctor(PDO $pdo): void {
 
         // 2. Create Doctor profile linked to the User.
         //    Names/gender already live on the users row; only profile data goes here.
-        $stmt = $pdo->prepare("INSERT INTO doctors (user_id, contact_no) VALUES (?, ?)");
+        $stmt = $pdo->prepare("INSERT INTO doctors (user_id, contact_no, profile_photo_data) VALUES (?, ?, ?)");
         $stmt->execute([
             $newUserId,
-            trim($input['contact_no'] ?? '') ?: null
+            trim($input['contact_no'] ?? '') ?: null,
+            $input['profile_photo_data'] ?? null
         ]);
         $newDoctorId = (int)$pdo->lastInsertId();
 
@@ -390,11 +398,20 @@ function updateDoctor(PDO $pdo): void {
         $gender = $input['gender'] ?? 'Other';
 
         // Only doctor-specific profile data lives on the doctors row.
-        $stmt = $pdo->prepare("UPDATE doctors SET contact_no = ? WHERE doctor_id = ?");
-        $stmt->execute([
-            trim($input['contact_no'] ?? '') ?: null,
-            $id
-        ]);
+        if (array_key_exists('profile_photo_data', $input)) {
+            $stmt = $pdo->prepare("UPDATE doctors SET contact_no = ?, profile_photo_data = ? WHERE doctor_id = ?");
+            $stmt->execute([
+                trim($input['contact_no'] ?? '') ?: null,
+                $input['profile_photo_data'] !== '' ? $input['profile_photo_data'] : null,
+                $id
+            ]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE doctors SET contact_no = ? WHERE doctor_id = ?");
+            $stmt->execute([
+                trim($input['contact_no'] ?? '') ?: null,
+                $id
+            ]);
+        }
 
         // Personal identity fields live on the linked user account.
         if (!empty($input['password'])) {

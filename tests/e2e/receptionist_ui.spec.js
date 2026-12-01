@@ -3,7 +3,17 @@ const { test, expect } = require('@playwright/test');
 test.describe('Receptionist UI', () => {
     test.beforeEach(async ({ page }) => {
         // Login as receptionist
-        await page.goto('/login.html');
+        let lastNavigationError;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                await page.goto('/login.html', { waitUntil: 'domcontentloaded', timeout: 10000 });
+                lastNavigationError = null;
+                break;
+            } catch (error) {
+                lastNavigationError = error;
+            }
+        }
+        if (lastNavigationError) throw lastNavigationError;
         await page.fill('#username', 'rec');
         await page.fill('#password', 'Pass123!');
         await page.click('button[type="submit"]');
@@ -11,6 +21,8 @@ test.describe('Receptionist UI', () => {
         
         // Wait for page to be ready
         await page.waitForSelector('#module-viewport');
+        await page.click('button[data-module="receptionist_appointments"]');
+        await page.waitForSelector('#appointments-tbody');
     });
 
     test('Walk-in creation, selection, and scheduling', async ({ page }) => {
@@ -106,6 +118,7 @@ test.describe('Receptionist UI', () => {
 
     test('Dirty close confirmation works for Back, X, Escape, and backdrop', async ({ page }) => {
         await page.click('#btn-new-appointment');
+        await expect(page.locator('#appointment-form-modal')).toHaveClass(/active/);
         
         // Modify appointment form
         await page.fill('#appt-complaint', 'Test complaint');

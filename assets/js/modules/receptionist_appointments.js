@@ -1334,6 +1334,10 @@ export default {
         if (this.doctorPicker) this.doctorPicker.clear();
 
         const title = this.container.querySelector('#appointment-form-modal .modal-title');
+
+        // Show the form immediately; patient/doctor options can finish loading inside it.
+        // This keeps the interaction responsive and avoids a hidden-form race for callers.
+        openModal('appointment-form-modal');
         
         // Ensure patients and doctors options are loaded
         if (!Array.isArray(this.state.patients) || !Array.isArray(this.state.doctors) || this.state.patients.length === 0 || this.state.doctors.length === 0) {
@@ -1398,7 +1402,8 @@ export default {
             
             const walkinBtn = this.container.querySelector('#btn-open-walkin');
             if (walkinBtn) {
-                walkinBtn.style.display = 'none';
+                walkinBtn.style.display = '';
+                walkinBtn.textContent = 'Edit Patient Details';
             }
         } else {
             this.state.activeEditId = null;
@@ -1457,7 +1462,6 @@ export default {
         this.clearFormErrors();
         this.validateAppointmentScheduleLive();
 
-        openModal('appointment-form-modal');
     },
 
     clearFormErrors() {

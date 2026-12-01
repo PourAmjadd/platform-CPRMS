@@ -106,7 +106,7 @@ export function renderPatientRecord(container, data, options = {}) {
         container.innerHTML = `
             <div class="patient-record-toolbar">
                 ${options.onBack ? `
-                    <button type="button" class="btn btn-secondary" id="pr-back">
+                    <button type="button" class="btn btn-secondary" id="btn-back-to-list" data-testid="pr-back">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 0.5rem;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                         Back to List
                     </button>` : '<span></span>'}
@@ -161,7 +161,7 @@ export function renderPatientRecord(container, data, options = {}) {
             <div class="record-timeline" id="pr-timeline"></div>
         `;
 
-        container.querySelector('#pr-back')?.addEventListener('click', () => options.onBack && options.onBack());
+        container.querySelector('#btn-back-to-list')?.addEventListener('click', () => options.onBack && options.onBack());
         container.querySelector('#pr-edit')?.addEventListener('click', () => options.onEdit && options.onEdit());
     }
 

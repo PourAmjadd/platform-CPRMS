@@ -15,13 +15,13 @@ import { LiveSync } from './live-sync.js?v=1';
 import overviewModule from './modules/overview.js?v=27';
 import usersModule from './modules/users.js?v=26';
 import patientsModule from './modules/patients.js?v=32';
-import doctorsModule from './modules/doctors.js?v=27';
+import doctorsModule from './modules/doctors.js?v=28';
 import servicesModule from './modules/services.js?v=27';
 import medicationsModule from './modules/medications.js?v=4';
 import specialtiesModule from './modules/specialties.js?v=31';
 import archiveModule from './modules/archive.js?v=26';
 import auditLogsModule from './modules/audit_logs.js?v=5';
-import settingsModule from './modules/account_settings.js?v=26';
+import settingsModule from './modules/account_settings.js?v=32';
 import profileModule from './modules/my_profile.js?v=26';
 
 const modules = {
@@ -149,6 +149,14 @@ const populateShell = (user) => {
 };
 
 const startApp = () => {
+    // Keep account actions with the sidebar navigation so the top bar stays focused on context.
+    const accountDropdown = document.querySelector('.topbar-meta > .dropdown');
+    const sidebarFooter = document.querySelector('.sidebar-footer');
+    if (accountDropdown && sidebarFooter) {
+        accountDropdown.classList.add('sidebar-account');
+        sidebarFooter.prepend(accountDropdown);
+    }
+
     // Bind sidebar navigation click events
     document.querySelectorAll('.sidebar-nav .nav-link[data-module]').forEach(link => {
         link.addEventListener('click', (e) => {

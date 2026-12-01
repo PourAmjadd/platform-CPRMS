@@ -121,7 +121,7 @@ export default {
                         <form id="user-form" novalidate>
                             <div class="modal-header">
                                 <h3 class="modal-title" id="user-form-title">Add New User</h3>
-                                <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close"></button>
+                                <button type="button" class="btn-close" data-dismiss="modal" data-close-modal aria-label="Close"></button>
                             </div>
                         <div class="modal-body">
                             <input type="hidden" id="user-id">

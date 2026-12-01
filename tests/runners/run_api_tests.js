@@ -17,6 +17,8 @@ function getFreePort() {
 const marker = 'health_' + Date.now();
 const cwd = path.resolve(__dirname, '..', '..');
 const routerPath = path.join(cwd, `router_${marker}.php`);
+const sessionPath = path.join(cwd, 'tests', '.sessions-api');
+fs.mkdirSync(sessionPath, { recursive: true });
 
 let PORT = 8088;
 
@@ -36,7 +38,7 @@ async function startServer() {
     PORT = await getFreePort();
     console.log(`Starting isolated test server on port ${PORT}...`);
     const phpExe = 'C:\\\\xampp\\\\php\\\\php.exe';
-    server = spawn(phpExe, ['-S', `127.0.0.1:${PORT}`, `router_${marker}.php`], {
+    server = spawn(phpExe, ['-d', `session.save_path=${sessionPath}`, '-S', `127.0.0.1:${PORT}`, `router_${marker}.php`], {
         cwd: cwd,
         env: { ...process.env, DB_NAME: 'hospital_db_test', DB_HOST: '127.0.0.1' }
     });
@@ -77,14 +79,14 @@ function runApiTests() {
     ];
     try {
         console.log('Seeding test database before API tests...');
-        execSync('C:\\xampp\\php\\php.exe tests/helpers/seed.php', {
+        execSync(`C:\\xampp\\php\\php.exe -d "session.save_path=${sessionPath}" tests/helpers/seed.php`, {
             cwd: cwd,
             env: { ...process.env, DB_NAME: 'hospital_db_test', DB_HOST: '127.0.0.1' },
             stdio: 'inherit'
         });
         for (const testFile of testFiles) {
             console.log(`Running ${testFile}...`);
-            const out = execSync(`C:\\xampp\\php\\php.exe "${testFile}" ${PORT}`, {
+            const out = execSync(`C:\\xampp\\php\\php.exe -d "session.save_path=${sessionPath}" "${testFile}" ${PORT}`, {
                 cwd: cwd,
                 env: { ...process.env, DB_NAME: 'hospital_db_test', DB_HOST: '127.0.0.1' },
                 encoding: 'utf-8'
@@ -106,6 +108,9 @@ function cleanup() {
     }
     if (fs.existsSync(routerPath)) {
         try { fs.unlinkSync(routerPath); } catch (e) {}
+    }
+    if (fs.existsSync(sessionPath)) {
+        try { fs.rmSync(sessionPath, { recursive: true, force: true }); } catch (e) {}
     }
 }
 

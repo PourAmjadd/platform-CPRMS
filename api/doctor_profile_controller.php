@@ -37,7 +37,7 @@ function getProfile(PDO $pdo): void {
     $userId = (int)$_SESSION['user_id'];
     
     // Fetch user and doctor profile
-    $sql = "SELECT d.doctor_id, d.user_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, u.username, r.role_name, d.created_at, d.updated_at,
+    $sql = "SELECT d.doctor_id, d.user_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.profile_photo_data, u.username, r.role_name, d.created_at, d.updated_at,
                    GROUP_CONCAT(DISTINCT s.specialty_name ORDER BY s.specialty_name SEPARATOR ', ') AS specialty_names,
                    GROUP_CONCAT(DISTINCT s.specialty_id SEPARATOR ',') AS specialty_ids
             FROM doctors d
@@ -46,7 +46,7 @@ function getProfile(PDO $pdo): void {
             LEFT JOIN doctor_specialty ds ON d.doctor_id = ds.doctor_id
             LEFT JOIN specialties s ON ds.specialty_id = s.specialty_id
             WHERE u.user_id = ? AND u.deleted_at IS NULL
-            GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, u.username, r.role_name, d.created_at, d.updated_at
+            GROUP BY d.doctor_id, u.first_name, u.last_name, u.middle_initial, u.gender, d.contact_no, d.profile_photo_data, u.username, r.role_name, d.created_at, d.updated_at
             LIMIT 1";
             
     $stmt = $pdo->prepare($sql);
@@ -83,6 +83,11 @@ function updateProfile(PDO $pdo): void {
     $currentPassword  = $input['current_password'] ?? '';
     $newPassword      = $input['new_password'] ?? '';
     $confirmPassword  = $input['confirm_password'] ?? '';
+    $profilePhotoData = array_key_exists('profile_photo_data', $input) ? ($input['profile_photo_data'] ?? '') : null;
+
+    if ($profilePhotoData !== null && $profilePhotoData !== '' && (!is_string($profilePhotoData) || strlen($profilePhotoData) > 2800000 || !preg_match('/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=\r\n]+$/', $profilePhotoData))) {
+        $errors['profile_photo_data'] = 'Profile photo must be a PNG, JPG, or WebP image up to 2 MB.';
+    }
 
     // Contact number validation (allow empty, or require 11 digits starting with 09)
     if ($contactNo !== '') {
@@ -161,9 +166,14 @@ function updateProfile(PDO $pdo): void {
             $uUpd->execute([$username, $userId]);
         }
 
-        // Update contact_no on doctors
-        $dUpd = $pdo->prepare("UPDATE doctors SET contact_no = ? WHERE doctor_id = ?");
-        $dUpd->execute([$contactNo, $doctorId]);
+        // Update contact number and, when supplied, the doctor's own profile photo.
+        if ($profilePhotoData !== null) {
+            $dUpd = $pdo->prepare("UPDATE doctors SET contact_no = ?, profile_photo_data = ? WHERE doctor_id = ?");
+            $dUpd->execute([$contactNo, $profilePhotoData !== '' ? $profilePhotoData : null, $doctorId]);
+        } else {
+            $dUpd = $pdo->prepare("UPDATE doctors SET contact_no = ? WHERE doctor_id = ?");
+            $dUpd->execute([$contactNo, $doctorId]);
+        }
 
         if ($usernameChanged) {
             $_SESSION['username'] = $username;

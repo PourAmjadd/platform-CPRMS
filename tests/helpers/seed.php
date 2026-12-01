@@ -54,6 +54,15 @@ $pdo->exec("INSERT INTO appointments (appointment_id, patient_id, doctor_id, cre
 // Seed Vitals, Consultation, and Diagnosis for completed Appointment 3
 $pdo->exec("INSERT INTO vital_signs (appointment_id, blood_pressure, temperature, oxygen_saturation) VALUES (3, '120/80', 36.6, 99)");
 $pdo->exec("INSERT INTO consultation (consultation_id, appointment_id, notes, consultation_date) VALUES (1, 3, 'Routine checkup. Patient reported minor fatigue.', NOW())");
+$pdo->exec("INSERT INTO icd10_codes (code, description) VALUES ('R53.83', 'Other fatigue') ON DUPLICATE KEY UPDATE description = VALUES(description)");
+$pdo->exec("INSERT INTO icd10_codes (code, description) VALUES
+    ('A09', 'Infectious gastroenteritis and colitis, unspecified'),
+    ('B01.9', 'Varicella, unspecified'),
+    ('I10', 'Essential primary hypertension'),
+    ('J02.9', 'Acute pharyngitis, unspecified'),
+    ('J20.9', 'Acute bronchitis, unspecified'),
+    ('J30.9', 'Allergic rhinitis, unspecified')
+    ON DUPLICATE KEY UPDATE description = VALUES(description)");
 $pdo->exec("INSERT INTO diagnosis (consultation_id, icd10_code, diagnosis_name, notes) VALUES (1, 'R53.83', 'Fatigue', 'Advised adequate hydration and rest.')");
 
 echo "Seeded.";

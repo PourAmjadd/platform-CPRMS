@@ -17,7 +17,7 @@ import doctorAppointments from './modules/doctor_appointments.js?v=35';
 import doctorPatients from './modules/doctor_patients.js?v=37';
 import doctorConsultation from './modules/doctor_consultation.js?v=36';
 import settingsModule from './modules/account_settings.js?v=26';
-import doctorProfile from './modules/doctor_profile.js?v=33';
+import doctorProfile from './modules/doctor_profile.js?v=34';
 
 const modules = {
     'doctor_overview': {

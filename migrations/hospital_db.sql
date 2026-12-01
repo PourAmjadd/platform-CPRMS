@@ -221,6 +221,7 @@ CREATE TABLE `doctors` (
   `middle_initial` varchar(10) DEFAULT NULL,
   `gender` varchar(50) NOT NULL DEFAULT 'unknown',
   `contact_no` varchar(30) DEFAULT NULL,
+  `profile_photo_data` longtext DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `deleted_at` timestamp NULL DEFAULT NULL,

@@ -72,8 +72,10 @@ export default {
         this.container.innerHTML = `
             <!-- Profile Banner -->
             <div class="card" style="margin-bottom: 1.5rem; padding: 2rem; background: var(--surface); display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
-                <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 600; flex-shrink: 0;">
-                    ${initial}
+                <div class="doctor-profile-banner-avatar">
+                    ${p.profile_photo_data
+                        ? `<img src="${escapeHtml(p.profile_photo_data)}" alt="Doctor profile photo">`
+                        : initial}
                 </div>
                 <div style="flex: 1; min-width: 250px;">
                     <h2 style="margin: 0 0 0.5rem 0; font-size: 1.75rem; color: var(--text);">Dr. ${escapeHtml(p.first_name)} ${escapeHtml(p.middle_initial ? p.middle_initial + '. ' : '')}${escapeHtml(p.last_name)}</h2>
@@ -127,6 +129,15 @@ export default {
                             <label for="prof-contact-no">Contact Number</label>
                             <input type="text" id="prof-contact-no" class="form-control" placeholder="e.g. 0917 123 4567" value="${escapeHtml(contactFormatted)}">
                             <div class="invalid-feedback" id="prof-contact-no-error"></div>
+                        </div>
+
+                        <div class="form-group doctor-photo-profile-field">
+                            <label for="prof-profile-photo">Profile Photo</label>
+                            <small class="text-muted d-block">PNG, JPG, or WebP up to 2 MB. This image is shown on your doctor profile and in the admin doctor list.</small>
+                            <input type="file" id="prof-profile-photo" class="form-control" accept="image/png,image/jpeg,image/webp">
+                            <input type="hidden" id="prof-profile-photo-data" value="${escapeHtml(p.profile_photo_data || '')}">
+                            <button type="button" class="btn btn-secondary btn-sm mt-2" id="btn-remove-profile-photo">Remove photo</button>
+                            <div class="invalid-feedback" id="prof-profile-photo-error"></div>
                         </div>
                     </div>
 
@@ -190,8 +201,43 @@ export default {
         `;
     },
 
+    setProfilePhoto(value) {
+        const input = this.container.querySelector('#prof-profile-photo-data');
+        if (input) input.value = value || '';
+        const fileInput = this.container.querySelector('#prof-profile-photo');
+        if (!value && fileInput) fileInput.value = '';
+        const banner = this.container.querySelector('.doctor-profile-banner-avatar');
+        if (banner) {
+            const name = this.state.profile?.first_name?.charAt(0)?.toUpperCase() || '?';
+            banner.innerHTML = value
+                ? `<img src="${escapeHtml(value)}" alt="Doctor profile photo">`
+                : name;
+        }
+    },
+
+    handleProfilePhotoChange(file) {
+        if (!file) return;
+        const error = this.container.querySelector('#prof-profile-photo-error');
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+            if (error) error.textContent = 'Choose a PNG, JPG, or WebP image up to 2 MB.';
+            this.setProfilePhoto('');
+            return;
+        }
+        if (error) error.textContent = '';
+        const reader = new FileReader();
+        reader.onload = () => this.setProfilePhoto(String(reader.result || ''));
+        reader.readAsDataURL(file);
+    },
+
     attachEventListeners() {
         const c = this.container;
+
+        c.querySelector('#prof-profile-photo')?.addEventListener('change', (event) => {
+            this.handleProfilePhotoChange(event.target.files?.[0]);
+        });
+        c.querySelector('#btn-remove-profile-photo')?.addEventListener('click', () => {
+            this.setProfilePhoto('');
+        });
 
 
         // Contact Number format (09XX XXX XXXX)
@@ -262,12 +308,13 @@ export default {
                 const payload = {
                     contact_no: c.querySelector('#prof-contact-no').value.trim(),
                     username: c.querySelector('#prof-username').value.trim(),
+                    profile_photo_data: c.querySelector('#prof-profile-photo-data')?.value || '',
                     current_password: c.querySelector('#prof-current-password').value,
                     new_password: c.querySelector('#prof-new-password').value,
                     confirm_password: c.querySelector('#prof-confirm-password').value
                 };
 
-                confirmAction({
+                    confirmAction({
                     title: 'Confirm Profile Update',
                     message: 'Are you sure you want to save these changes to your physician account profile?',
                     btnText: 'Save Changes',

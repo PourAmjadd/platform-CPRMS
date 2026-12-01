@@ -49,11 +49,9 @@ try {
             break;
         case 'createPatient':
         case 'create':
-            // Patient registration: Front-desk Receptionists only
-            if ($authRole === 'Administrator') {
-                send_error('Administrators cannot register patients. Patient registration is managed by Receptionists.', [], 403);
-            }
-            require_role('Receptionist');
+            // Patient registration is available to administrators and receptionists.
+            // Doctors remain read-only for the master patient directory.
+            require_role(['Administrator', 'Receptionist']);
             createPatient($pdo);
             break;
         case 'updatePatient':

@@ -6,9 +6,15 @@
     <meta name="csrf-token" content="">
     <title>Admin Dashboard - Clinic Appointment and Patient Records System (CAPRS)</title>
     <link rel="stylesheet" href="assets/vendor/inter/inter.css">
-    <link rel="stylesheet" href="assets/css/style.css?v=38">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=45">
+    <script>
+        document.documentElement.dataset.mode = localStorage.getItem('caprs-mode') || 'light';
+    </script>
     <script src="assets/js/axios.min.js"></script>
-<script src="assets/js/i18n.js?v=7"></script>
+<script src="assets/js/i18n.js?v=11"></script>
 </head>
 <body>
     <div class="dashboard-layout">
@@ -177,6 +183,6 @@
     <div id="toast-container" class="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script type="module" src="assets/js/main.js?v=39"></script>
+    <script type="module" src="assets/js/main.js?v=43"></script>
 </body>
 </html>

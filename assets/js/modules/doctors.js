@@ -117,7 +117,7 @@ export default {
                         <form id="doctor-form" novalidate>
                             <div class="modal-header">
                                 <h3 class="modal-title" id="doctor-form-title">Add New Doctor</h3>
-                                <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close"></button>
+                                <button type="button" class="btn-close" data-dismiss="modal" data-close-modal aria-label="Close"></button>
                             </div>
                         <div class="modal-body">
                             <input type="hidden" id="doctor-id">
@@ -170,6 +170,21 @@ export default {
                                 <label for="doctor-contact">Contact Number</label>
                                 <input type="text" id="doctor-contact" class="form-control" placeholder="e.g. 0917 123 4567">
                                 <div class="invalid-feedback" id="doctor-contact-error"></div>
+                            </div>
+
+                            <div class="doctor-photo-editor">
+                                <div class="doctor-photo-preview-wrap">
+                                    <img id="doctor-profile-photo-preview" class="doctor-profile-photo-preview" alt="Doctor profile photo" hidden>
+                                    <span id="doctor-profile-photo-placeholder" class="doctor-profile-photo-placeholder">DR</span>
+                                </div>
+                                <div class="doctor-photo-editor-copy">
+                                    <label for="doctor-profile-photo">Doctor Profile Photo</label>
+                                    <small>PNG, JPG, or WebP up to 2 MB. This photo belongs only to this doctor.</small>
+                                    <input id="doctor-profile-photo" class="form-control" type="file" accept="image/png,image/jpeg,image/webp">
+                                    <input id="doctor-profile-photo-data" type="hidden" value="">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btn-remove-doctor-photo">Remove photo</button>
+                                    <div class="invalid-feedback" id="doctor-profile-photo-error"></div>
+                                </div>
                             </div>
 
                             <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border);">
@@ -409,6 +424,13 @@ export default {
             this.saveDoctor();
         });
 
+        this.container.querySelector('#doctor-profile-photo')?.addEventListener('change', (event) => {
+            this.handleProfilePhotoChange(event.target.files?.[0]);
+        });
+        this.container.querySelector('#btn-remove-doctor-photo')?.addEventListener('click', () => {
+            this.setProfilePhoto('');
+        });
+
         // Schedule modal preset buttons
         this.container.querySelectorAll('.btn-sched-preset').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -478,6 +500,10 @@ export default {
 
         tbody.innerHTML = items.map(d => {
             const fullName = `${d.last_name}, ${d.first_name}${d.middle_initial ? ' ' + d.middle_initial + '.' : ''}`;
+            const initials = `${d.first_name || ''}${d.last_name || ''}`.trim().slice(0, 2).toUpperCase() || 'DR';
+            const doctorAvatar = d.profile_photo_data
+                ? `<img class="doctor-table-avatar" src="${escapeHtml(d.profile_photo_data)}" alt="${escapeHtml(fullName)}">`
+                : `<span class="doctor-table-avatar doctor-table-avatar-fallback">${escapeHtml(initials)}</span>`;
 
             let specialtyHtml = '<span class="badge badge-status-scheduled">General Medicine</span>';
             if (d.specialty_names) {
@@ -508,7 +534,7 @@ export default {
 
             return `
                 <tr>
-                    <td><strong>${escapeHtml(fullName)}</strong></td>
+                    <td><div class="doctor-name-cell">${doctorAvatar}<strong>${escapeHtml(fullName)}</strong></div></td>
                     <td>${specialtyHtml}</td>
                     <td>${scheduleBadge}</td>
                     <td>${escapeHtml(d.contact_no || '-')}</td>
@@ -585,6 +611,36 @@ export default {
         this.container.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
     },
 
+    setProfilePhoto(value) {
+        const dataInput = this.container.querySelector('#doctor-profile-photo-data');
+        const preview = this.container.querySelector('#doctor-profile-photo-preview');
+        const placeholder = this.container.querySelector('#doctor-profile-photo-placeholder');
+        if (dataInput) dataInput.value = value || '';
+        if (preview) {
+            preview.src = value || '';
+            preview.hidden = !value;
+        }
+        if (placeholder) {
+            placeholder.hidden = Boolean(value);
+        }
+        const fileInput = this.container.querySelector('#doctor-profile-photo');
+        if (!value && fileInput) fileInput.value = '';
+    },
+
+    handleProfilePhotoChange(file) {
+        if (!file) return;
+        const error = this.container.querySelector('#doctor-profile-photo-error');
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+            if (error) error.textContent = 'Choose a PNG, JPG, or WebP image up to 2 MB.';
+            this.setProfilePhoto('');
+            return;
+        }
+        if (error) error.textContent = '';
+        const reader = new FileReader();
+        reader.onload = () => this.setProfilePhoto(String(reader.result || ''));
+        reader.readAsDataURL(file);
+    },
+
     openAddModal() {
         this.clearFormErrors();
         this.container.querySelector('#doctor-form').reset();
@@ -592,6 +648,7 @@ export default {
         this.container.querySelector('#doctor-gender').value = '';
         this.container.querySelector('#doctor-custom-gender-group').style.display = 'none';
         this.container.querySelector('#doctor-custom-gender').value = '';
+        this.setProfilePhoto('');
         this.container.querySelector('#doctor-form-title').textContent = 'Add New Doctor';
         
         this.container.querySelector('#doctor-password-label').innerHTML = 'Password <span class="required-star">*</span>';
@@ -638,6 +695,7 @@ export default {
                 formatted += val[i];
             }
             this.container.querySelector('#doctor-contact').value = formatted;
+            this.setProfilePhoto(d.profile_photo_data || '');
 
             this.container.querySelector('#doctor-username').value = d.username || '';
             this.container.querySelector('#doctor-password').value = '';
@@ -680,6 +738,7 @@ export default {
         const contact = this.container.querySelector('#doctor-contact').value.trim();
         const username = this.container.querySelector('#doctor-username').value.trim();
         const password = this.container.querySelector('#doctor-password').value;
+        const profilePhotoData = this.container.querySelector('#doctor-profile-photo-data')?.value || '';
 
         let hasErrors = false;
         if (!firstName) {
@@ -742,7 +801,8 @@ export default {
             specialty_ids: specialtyIds,
             contact_no: rawContact,
             username: username,
-            password: password
+            password: password,
+            profile_photo_data: profilePhotoData
         };
 
         const isEdit = Boolean(id);
@@ -817,6 +877,12 @@ export default {
             const fullName = `${d.last_name}, ${d.first_name}${d.middle_initial ? ' ' + d.middle_initial + '.' : ''}`;
             const body = this.container.querySelector('#doctor-view-body');
             body.innerHTML = `
+                <div class="doctor-view-hero">
+                    ${d.profile_photo_data
+                        ? `<img class="doctor-view-avatar" src="${escapeHtml(d.profile_photo_data)}" alt="${escapeHtml(fullName)}">`
+                        : `<span class="doctor-view-avatar doctor-table-avatar-fallback">${escapeHtml((d.first_name || '').slice(0, 1) + (d.last_name || '').slice(0, 1))}</span>`}
+                    <div><h4>${escapeHtml(fullName)}</h4><p>${escapeHtml(d.specialty_names || 'General Medicine')}</p></div>
+                </div>
                 <table class="data-table">
                     <tr><th style="width: 35%;">Name</th><td><strong>${escapeHtml(fullName)}</strong></td></tr>
                     <tr><th>Username</th><td><code>${escapeHtml(d.username || 'N/A')}</code></td></tr>
